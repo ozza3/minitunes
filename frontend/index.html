@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniTunes</title>
+<style>
+  :root { --bg:#0b0b12; --card:rgba(255,255,255,.06); --muted:#9b9bb4; --a:#8b5cf6; --b:#ec4899; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:#fff; font-family: system-ui,-apple-system,"Segoe UI",sans-serif; background:
+    radial-gradient(900px 500px at 10% -10%, rgba(139,92,246,.35), transparent),
+    radial-gradient(800px 500px at 100% 0%, rgba(236,72,153,.25), transparent), var(--bg); min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; max-width:1100px; margin:0 auto; padding:28px 24px 8px; }
+  .logo { font-size:32px; font-weight:800; letter-spacing:-.5px; background:linear-gradient(90deg,var(--a),var(--b)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .ghost { background:var(--card); color:#fff; border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:8px 14px; font-size:13px; cursor:pointer; }
+  .ghost:hover { background:rgba(255,255,255,.12); }
+  #server { color:var(--muted); font-size:13px; margin-right:10px; }
+  main { max-width:1100px; margin:0 auto; padding:16px 24px 150px; }
+  h2 { font-size:20px; margin:18px 0 16px; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:20px; }
+  .card { background:var(--card); border-radius:16px; padding:12px; cursor:pointer; transition:transform .2s, background .2s; position:relative; }
+  .card:hover { transform:translateY(-4px); background:rgba(255,255,255,.1); }
+  .card.on { outline:2px solid var(--a); }
+  .cover { aspect-ratio:1; border-radius:12px; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:64px; font-weight:800; position:relative; }
+  .cover .go { position:absolute; right:10px; bottom:10px; width:44px; height:44px; border-radius:50%; background:var(--a); display:flex; align-items:center; justify-content:center; opacity:0; transform:translateY(8px); transition:.2s; box-shadow:0 8px 20px rgba(0,0,0,.4); }
+  .card:hover .go, .card.on .go { opacity:1; transform:none; }
+  .t { font-weight:600; margin-top:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .a { color:var(--muted); font-size:14px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #msg { color:var(--muted); }
+  #bar { position:fixed; left:0; right:0; bottom:0; background:rgba(14,14,22,.85); backdrop-filter:blur(18px); border-top:1px solid rgba(255,255,255,.08); padding:12px 24px; display:grid; grid-template-columns:1fr 2fr 1fr; gap:16px; align-items:center; }
+  #now { display:flex; align-items:center; gap:12px; min-width:0; }
+  #nowcover { width:54px; height:54px; border-radius:10px; background:var(--card) center/cover; flex:none; }
+  #nowt { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #nowa { color:var(--muted); font-size:13px; }
+  #mid { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  #ctrl { display:flex; gap:18px; align-items:center; }
+  #ctrl button { background:none; border:0; color:#fff; cursor:pointer; padding:4px; display:flex; }
+  #ctrl svg { width:22px; height:22px; fill:#fff; }
+  #play { background:#fff !important; border-radius:50%; width:42px; height:42px; align-items:center; justify-content:center; }
+  #play svg { fill:#0b0b12; }
+  #seek { display:flex; align-items:center; gap:10px; width:100%; max-width:520px; font-size:12px; color:var(--muted); }
+  input[type=range] { flex:1; accent-color:var(--a); }
+  @media (max-width:700px) { #bar { grid-template-columns:1fr; gap:8px; } #right { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">MiniTunes</div>
+  <div><span id="server"></span><button class="ghost" id="who">Which server answers?</button></div>
+</header>
+<main>
+  <h2>All tracks</h2>
+  <div id="msg">Loading...</div>
+  <div id="grid"></div>
+</main>
+<div id="bar">
+  <div id="now"><div id="nowcover"></div><div style="min-width:0"><div id="nowt">Pick a track</div><div id="nowa"></div></div></div>
+  <div id="mid">
+    <div id="ctrl">
+      <button id="prev" aria-label="Previous"></button>
+      <button id="play" aria-label="Play"></button>
+      <button id="next" aria-label="Next"></button>
+    </div>
+    <div id="seek"><span id="cur">0:00</span><input type="range" id="range" min="0" max="100" value="0"><span id="dur">0:00</span></div>
+  </div>
+  <div id="right"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const ICON = {
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12L19 18V6z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM5 18l9.5-6L5 6z"/></svg>'
+};
+$("prev").innerHTML = ICON.prev; $("next").innerHTML = ICON.next; $("play").innerHTML = ICON.play;
+
+const audio = new Audio();
+let tracks = [], cur = -1;
+const fmt = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
+const hue = str => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+function paintCover(el, t) {
+  const h = hue(t.title);
+  const grad = `linear-gradient(135deg, hsl(${h},70%,55%), hsl(${(h + 60) % 360},70%,40%))`;
+  el.style.backgroundImage = t.cover ? `url('/covers/${encodeURIComponent(t.cover)}'), ${grad}` : grad;
+}
+
+function render() {
+  $("grid").innerHTML = "";
+  tracks.forEach((t, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = '<div class="cover"><span class="go">' + ICON.play + '</span></div><div class="t"></div><div class="a"></div>';
+    card.querySelector(".go svg").style.cssText = "width:20px;height:20px;fill:#fff";
+    const cv = card.querySelector(".cover");
+    paintCover(cv, t);
+    if (!t.cover) cv.prepend(t.title[0].toUpperCase());
+    card.querySelector(".t").textContent = t.title;
+    card.querySelector(".a").textContent = t.artist;
+    card.onclick = () => (i === cur ? toggle() : playTrack(i));
+    $("grid").appendChild(card);
+  });
+}
+
+function playTrack(i) {
+  cur = i;
+  const t = tracks[i];
+  audio.src = "/audio/" + encodeURIComponent(t.file);
+  audio.play().catch(() => {});
+  $("nowt").textContent = t.title;
+  $("nowa").textContent = t.artist;
+  paintCover($("nowcover"), t);
+  document.querySelectorAll(".card").forEach((c, k) => c.classList.toggle("on", k === i));
+}
+function toggle() { if (cur < 0 && tracks.length) return playTrack(0); audio.paused ? audio.play() : audio.pause(); }
+function step(d) { if (tracks.length) playTrack((cur + d + tracks.length) % tracks.length); }
+
+$("play").onclick = toggle;
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+audio.onplay = () => { $("play").innerHTML = ICON.pause; };
+audio.onpause = () => { $("play").innerHTML = ICON.play; };
+audio.onended = () => step(1);
+audio.onloadedmetadata = () => { $("dur").textContent = fmt(audio.duration); };
+audio.ontimeupdate = () => {
+  $("cur").textContent = fmt(audio.currentTime);
+  if (audio.duration) $("range").value = (audio.currentTime / audio.duration) * 100;
+};
+$("range").oninput = e => { if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration; };
+
+fetch("/api/tracks")
+  .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then(d => { tracks = d; $("msg").remove(); render(); })
+  .catch(e => { $("msg").textContent = "Catalog is unavailable (" + e.message + ")"; });
+
+$("who").onclick = () =>
+  fetch("/audio/_whoami", { cache: "no-store" }).then(r => r.json())
+    .then(d => { $("server").textContent = "Container: " + d.instance; })
+    .catch(() => { $("server").textContent = "No answer"; });
+</script>
+</body>
+</html>
