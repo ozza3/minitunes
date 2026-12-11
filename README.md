@@ -1,7 +1,7 @@
 # MiniTunes
 
 Mini music streaming service built with Docker microservices. Course project (Cloud Computing, Basic level: Docker).
-Team: Cloud Beats (Mark, Marian).
+Team: Cloud Beats (Mark, Marina).
 
 ## Architecture
 
@@ -31,13 +31,7 @@ docker compose up --build -d
 
 Open http://localhost:8080 and press play. Stop with `docker compose down` (add `-v` to also delete the database).
 
-## Demo script (5 minutes)
 
-```bash
-docker compose up --build -d                 # 1. start everything with one command
-docker compose ps                            # 2. show all services healthy
-docker compose up -d --scale audio=3         # 3. scale the audio service to 3 copies
-docker compose ps audio                      # 4. show the 3 containers
 ```
 5. In the browser press play, then click "Which server answers?" several times: the container name changes (load balancing).
 6. Failure test: while a track plays, stop one copy:
